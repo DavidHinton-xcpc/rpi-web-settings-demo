@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-"/> 
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>方案 C · 极简合并 · rpi-web 设置</title>
+<style>
+:root{
+  font-family:-apple-system,BreakMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;
+  color:#252529;background:#f5f5f7;color-scheme:light;
+  --bg:#fff;--shell:#f5f5f7;--surface:#fff;--soft:#f5f5f7;--hover:#e9e9ed;
+  --text:#252529;--muted:#62626a;--line:#e3e3e8;--blue:#0071e3;--blue-soft:#e5efff;
+  --blue-text:#005fc5;--danger:#bd2d26;--green:#218147;--amber:#925700;
+  --shadow:0 8px 32px #1d1d2512;
+}
+:root[data-theme="dark"]{
+  --bg:#1c1c1e;--shell:#161618;--surface:#2c2c2e;--soft:#252527;--hover:#38383c;
+  --text:#f2f2f4;--muted:#aeafb8;--line:#3a3a3e;--blue:#3093ff;--blue-soft:#153b65;
+  --blue-text:#74b6ff;--danger:#ff8c84;--green:#6fd297;--amber:#f4be62;
+  --shadow:0 8px 32px #0004;color-scheme:dark;color:var(--text);background:var(--shell);
+}
+*{box-sizing:border-box}
+body{margin:0}
+button,input,select{font:inherit}
+button{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:8px 13px;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--text);font-size:13px;cursor:pointer;transition:border-color .15s}
+@media(hover:hover){button:hover:not(:disabled){background:var(--hover)}}
+button:disabled{opacity:.48;cursor:not-allowed}
+a{color:var(--blue-text);text-decoration:none}
+@media(hover:hover){a:hover{text-decoration:underline}}
+.topbar{position:sticky;top:0;z-index:9;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;background:color-mix(in srgb,var(--shell) 82%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.topbar strong{font-size:14px;letter-spacing:-.2px}
+.topbar .back{font-size:12px;color:var(--muted)}
+.theme-mode{display:flex;padding:3px;background:var(--soft);border-radius:8px;gap:3px}
+.theme-mode button{flex:none;background:transparent;border:1px solid transparent;border-radius:6px;padding:5px 10px;font-size:11px;color:var(--mobile)}
+.theme-mode button[aria-pressed="true"]{background:var(--surface);border-color:var(--line);color:var(--text);box-shadow:0 1px 3px #00000008}
+main{max-width:620px;margin:0 auto;padding:26px 14px 64px}
+.intro{color:var(--muted);font-size:13px;line-height:1.8;margin:0 0 16px}
+.modal-backdrop{border-radius:16px;box-shadow:0 20px 80px #0003;overflow:hidden;background:var(--shell);padding:18px 12px}
+.modal{border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:16px;max-width:470px;margin:0 auto;padding:23px;box-shadow:0 20px 80px #0003}
+.modal-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:15px}
+.modal-heading h2{font-size:17px;font-weight:600;letter-spacing:-.3px;margin:0}
+.modal-close{width:30px;height:30px;padding:0;border-radius:8px;color:var(--muted)}
+.rows{display:flex;flex-direction:column}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:46px;padding:9px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.row .rlabel{display:flex;flex-direction:column;gap:1px 标签;min-width:0}
+.row .rlabel b{font-size:13.5px;font-weight:550}
+.row .rlabel span{font-size:11.5px;color:var(--muted);line-height:1.55}
+.row .rctrl{flex:none;display:flex;align-items:center;gap:8px}
+.seg{display:flex;padding:2px;background:var(--soft);border-radius:7px;gap:2px}
+.seg button{flex:none;min-width:56px;background:transparent;border:1px solid transparent;border-radius:5px;padding:5px 10px;font-size:12px;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--bg);border-color:var(--line);color:var(--text);box-shadow:0 1px 2px #00000010}
+.menu-select{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:7px;background:var(--bg);padding:7px 12px;font-size:13px;cursor:pointer;color:var(--text)}
+.menu-select span{color:var(--muted);font-size:11px}
+.switch{position:relative;width:40px;height:24px;border-radius:999px;border:0;background:var(--hover);cursor:pointer;transition:background .18s;flex:none}
+.switch::after{content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0003;transition:transform .18s}
+.switch[aria-checked="true"]{background:var(--blue)}
+.switch[aria-checked="true"]::after{transform:translateX(16px)}
+details.software summary{list-style:none;cursor:pointer;display:flex;expandable:center;justify-content:space-between;gap:12px;min-height:46px;padding:9px 0;border-bottom:1px solid var(--line)}
+details.software summary::-webkit-details-marker{display:none}
+details.software summary .sinfo{display:flex;flex-direction:column;gap:1px;min-width:0}
+details.software summary .sinfo b{font-size:13.5px;font-weight:550}
+details.software summary .sinfo span{font-state:11.5px;color:var(--muted)}
+details.software summary .sinfo span .up{color:var(--green);font-weight:600}
+details.software summary .chev{color:var(--muted);font-size:14px;transform:rotate(90deg);transition:transform .15s;flex:none}
+details.software[open] summary .chev{transform:rotate(-90deg)}
+details.software .sbody{display:flex;flex-direction:column;background:var(--soft);border:1px solid var(--line);border-radius:10px;margin-top:10px;overflow:hidden}
+details.software .u-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px;border-bottom:1px solid var(--line)}
+details.software .u-row:last-child{border-bottom:0}
+details.software .u-row .uinfo{display:flex;flex-direction:column;gap:1px;min-width:0}
+details.software .u-row .uinfo b{font-size:13px;font-weight:600}
+details.software .u-row .uinfo span{font-size:11.5px;color:var(--muted)}
+details.software .u-row button{flex:none;padding:6px 12px;font-size:12px}
+details.software .adv-body{padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+details.software input[type="url"]{width:100%;font-size:13px;padding:9px 11px;border:1px solid var(--line);border-radius:7px;outline:none;background:var(--bg);color:var(--text)}
+details.software input:focus{border-color:var(--blue)}
+.adv-actions{display:flex;gap:8px;justify-content:flex-end}
+.adv-actions button{padding:6px 12px;font-size:12px}
+.stepper{display:flex;align-items:center;border:1px solid var(--line);border-radius:7px;background:var(--bg);overflow:hidden}
+.stepper button{border:0;border-radius:0;background:transparent;width:32px;height:32px;padding:0;font-size:15px;color:var(--text)}
+.stepper button:disabled{opacity:.35}
+.stepper output{min-width:34px;text-align:center;font-size:13px;font-variant-numeric:tabular-nums}
+.danger-btn{background:transparent;border:0;color:var(--danger);font-size:13px;padding:8px 0}
+.legend{margin:18px 0 0;border:1px solid var(--line);border-radius:12px;background:var(--surface);pages:14px 16px}
+.legend h3{margin:0 0 8px;font-size:13px}
+.legend table{width:100%;border-collapse:collapse;font-size:12px}
+.legend td{padding:6px 8px;border-bottom:1px solid var(--line);line-height:1.6;color:var(--muted)}
+.legend tr:last-child td{border-bottom:0}
+.legend td:first-child{color:var(--text);white-space:nowrap;font-weight:550}
+footer{color:var(--muted);font-size:12px;text-align:center;margin-top:24px}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div><strong>方案 C · 极简合并</strong> <a class="back" href="index.html">← 返回总览</a></div>
+  <div class="theme-mode" role="group" aria-label="主题">
+    <button aria-pressed="true" data-t="system">随系统</button>
+    <button aria-pressed="false" data-t="light">浅色</button>
+    <button aria-pressed="false" data-t="dark">深色</button>
+  </div>
+</header>
+<main>
+  <p class="intro">最激进的一套：面板主体 <b>4 行</b>（外观 / 语言 / 软件更新 / 退出登录），自动归档并入「软件更新」展开区。更新状态直接显示在副标题（无需展开就知道有没有新版本），代理与手动检查收进展开区底部。</p>
+
+  <div class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-heading">
+        <h2>设置</h2>
+        <button class="modal-close" aria-label="关闭">✕</button>
+      </div>
+      <div class="rows">
+        <div class="row">
+          <div class="rlabel"><b>外观</b></div>
+          <div class="rctrl">
+            <div class="seg" role="group" aria-label="外观" id="theme-seg">
+              <button aria-pressed="true">随系统</button>
+              <button aria-pressed="false">☀ 浅色</button>
+              <button aria-pressed="false">☾ 深色</button>
+            </div>
+          </div>
+        </div>
+        <div class="row">
+          <div class="rlabel"><b>语言</b></div>
+          <div class="rctrl">
+            <div class="menu-select" role="button">简体中文 <span>⌄</span></div>
+          </div>
+        </div>
+        <details class="software">
+          <summary>
+            <div class="sinfo">
+              <b>软件更新</b>
+              <span><span class="summary-up" style="color:var(--green);font-weight:600">1 个更新可用</span> · 上次检查 14:25</span>
+            </div>
+            <span class="chev">›</span>
+          </summary>
+          <div class="sbody">
+            <div class="u-row">
+              <div class="uinfo"><b>宿主 rpi</b><span>当前 v0.1.94 · 可更新到 v0.1.95</span></div>
+              <button type="button">更新</button>
+            </div>
+            <div class="u-row">
+              <div class="uinfo"><b>rpi-web</b><span>当前 v0.1.94 · 已是最新</span></div>
+              <button type="button" disabled>已是最新</button>
+            </div>
+            <div class="adv-body">
+              <div style="display:flex;justify-content:space-between;align-items:center">
+                <span style="font-size:12.5px">打开页面时检查新版本（仅提示）</span>
+                <button class="switch" id="au-switch" role="switch" aria-checked="false" aria-label="打开页面时检查新版本"></button>
+              </div>
+              <input type="url" placeholder="检查代理（可选）http://127.0.0.1:7890"/>
+              <div class="adv-actions">
+                <button type="button">清除</button>
+                <button type="button">保存</button>
+                <button type="button">⟳ 立即检查</button>
+              </div>
+            </div>
+            <div class="u-row">
+              <div class="uinfo"><b>自动归档闲置会话</b><span>闲置天数 1–90</span></div>
+              <div style="display:flex;gap:8px;align-items:center">
+                <div class="stepper">
+                  <button type="button" id="dec" aria-label="减少">−</button>
+                  <output id="days">3</output>
+                  <button type="button" id="inc" aria-label="增加">＋</button>
+                </div>
+                <button class="switch" id="ar-switch" role="switch" aria-checked="true" aria-label="自动归档"></button>
+              </div>
+            </div>
+          </div>
+        </details>
+        <div class="row">
+          <div class="rlabel"><b>退出登录</b><span>清除本页会话凭据</span></div>
+          <div class="rctrl">
+            <button type="button" class="danger-btn">退出</button>
+          </div>
+        </div>
+      </div>
+      <p style="margin:14px 0 0;font-size:11.5px;color:var(--muted);line-height:1.7">会话列表每 5 秒自动刷新，无需手动刷新。外观与语言立即生效。</p>
+    </div>
+  </div>
+
+  <div class="legend">
+    <h3>与现状的差异</h3>
+    <table>
+      <tr><td>行数</td><td>面板主体 4 行；归档并入软件更新展开区</td></tr>
+      <tr><td>删除</td><td>工具名称、刷新会话；所有长说明文字并入副标题/页脚</td></tr>
+      <tr><td>合并</td><td>宿主+扩展+代理+归档开关+天数 → 一个「软件更新」展开区</td></tr>
+      <tr><td>状态外提</td><td>「1 个更新可用 · 上次检查 14:25」直接显示在收起行，无需展开</td></tr>
+      <tr><td>取值方式</td><td>天数输入框 → − / ＋ 步进器，杜绝非法输入</td></tr>
+    </table>
+  </div>
+  <footer><a href="current.html">现状</a> · <a href="demo-a.html">方案 A</a> · <a href="demo-b.html">方案 B</a> · <b>方案 C</b></footer>
+</main>
+<script>
+(function(){
+  var root=document.documentElement,key="settings-demo-theme",mq=window.matchMedia("(prefers-color-scheme: dark)");
+  function apply(t){var d=t==="dark"||(t==="system"&&mq.matches);root.setAttribute("data-theme",d?"dark":"light");
+    document.querySelectorAll(".theme-mode button").forEach(function(b){b.setAttribute("aria-pressed",String(b.dataset.t===t))});
+    try{localStorage.setItem(key,t)}catch(e){}}
+  var saved="system";try{saved=localStorage.getItem(key)||"system"}catch(e){}
+  apply(saved);
+  document.querySelectorAll(".theme-mode button").forEach(function(b){b.addEventListener("click",function(){apply(b.dataset.t)})});
+  mq.addEventListener("change",function(){var t="system";try{t=localStorage.getItem(key)||"system"}catch(e){}if(t==="system")apply("system")});
+  var seg=document.getElementById("theme-seg");
+  seg.querySelectorAll("button").forEach(function(b){b.addEventListener("click",function(){
+    seg.querySelectorAll("button").forEach(function(x){x.setAttribute("aria-pressed","false")});
+    b.setAttribute("aria-pressed","true");
+    var map={"随系统":"system","☀ 浅色":"light","☾ 深色":"dark"};
+    apply(map[b.textContent.trim()]||"system");
+  })});
+  var au=document.getElementById("au-switch");
+  if(au)au.addEventListener("click",function(){au.setAttribute("aria-checked",au.getAttribute("aria-checked")==="true"?"false":"true")});
+  var ar=document.getElementById("ar-switch");
+  if(ar)ar.addEventListener("click",function(){ar.setAttribute("aria-checked",ar.getAttribute("aria-checked")==="true"?"false":"true")});
+  var days=3,out=document.getElementById("days");
+  var dec=document.getElementById("dec"),inc=document.getElementById("inc");
+  if(dec)dec.addEventListener("click",function(){days=Math.max(1,days-1);out.textContent=days});
+  if(inc)inc.addEventListener("click",function(){days=Math.min(90,days+1);out.textContent=days});
+})();
+</script>
+</body>
+</html>

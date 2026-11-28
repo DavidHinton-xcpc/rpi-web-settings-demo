@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>方案 B · 分组列表 · rpi-web 设置</title>
+<style>
+:root{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;
+  color:#252529;background:#f5f5f7;color-scheme:light;
+  --bg:#fff;--shell:#f5f5f7;--surface:#fff;--soft:#f5f5f7;--hover:#e9e9ed;
+  --text:#252529;--muted:#62626a;--line:#e3e3e8;--blue:#0071e3;--blue-soft:#e5efff;
+  --blue-text:#005fc5;--danger:#bd2d26;--green:#218147;--amber:#925700;
+  --shadow:0 8px 32px #1d1d2512;
+}
+:root[data-theme="dark"]{
+  --bg:#1c1c1e;--shell:#161618;--surface:#2c2c2e;--soft:#252527;--hover:#38383c;
+  --text:#f2f2f4;--muted:#aeafb8;--line:#3a3a3e;--blue:#3093ff;--blue-soft:#153b65;
+  --blue-text:#74b6ff;--danger:#ff8c84;--green:#6fd297;--amber:#f4be62;
+  --shadow:0 8px 32px #0004;color-scheme:dark;color:var(--text);background:var(--shell);
+}
+*{box-sizing:border-box}
+body{margin:0}
+button,input,select{font:inherit}
+button{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:8px 13px;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--text);font-size:13px;cursor:pointer;transition:border-color .15s}
+@media(hover:hover){button:hover:not(:disabled){background:var(--hover)}}
+button:disabled{opacity:.48;cursor:not-allowed}
+a{color:var(--blue-text);text-decoration:none}
+@media(hover:hover){a:hover{text-decoration:underline}}
+.topbar{position:sticky;top:0;z-index:9;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;background:color-mix(in srgb,var(--shell) 82%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.topbar strong{font-size:14px;letter-spacing:-.2px}
+.topbar .back{font-size:12px;color:var(--muted)}
+.theme-mode{display:flex;padding:3px;background:var(--soft);border-radius:8px;gap:3px}
+.theme-mode button{flex:none;background:transparent;border:1px solid transparent;border-radius:6px;padding:5px 10px;font-size:11px;color:var(--muted)}
+.theme-mode button[aria-pressed="true"]{background:var(--surface);border-color:var(--line);color:var(--text);box-shadow:0 1px 3px #00000008}
+main{max-width:620px;margin:0 auto;padding:26px 14px 64px}
+.intro{color:var(--muted);font-size:13px;line-height:1.8;margin:0 0 16px}
+.modal-backdrop{border-radius:16px;box-shadow:0 20px 80px #0003;overflow:hidden;background:var(--shell);padding:18px 12px}
+.modal{border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:16px;max-width:470px;margin:0 auto;padding:23px;box-shadow:0 20px 80px #0003}
+.modal-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:15px}
+.modal-heading h2{font-size:17px;font-weight:600;letter-spacing:-.3px;margin:0}
+.modal-close{width:30px;height:30px;padding:0;border-radius:8px;color:var(--muted)}
+/* iOS 风格分组列表 */
+.glist{display:flex;flex-direction:column;gap:18px}
+.gtitle{font-size:11px;font-weight:600;letter-spacing:.5px;color:var(--muted);margin:0 0 6px 4px}
+.gcard{border:1px solid var(--line);border-radius:12px;background:var(--surface);overflow:hidden}
+.irow{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:46px;padding:9px 14px;border-bottom:1px solid var(--line)}
+.irow:last-child{border-bottom:0}
+.irow .il{display:flex;flex-direction:column;gap:1px;min-width:0}
+.irow .il b{font-size:13.5px;font-weight:550}
+.irow .il span{font-size:11.5px;color:var(--muted);line-height:1.55}
+.irow .ic{flex:none;display:flex;align-items:center;gap:10px}
+/* segmented control */
+.seg{display:flex;padding:2px;background:var(--soft);border-radius:7px;gap:2px}
+.seg button{flex:none;min-width:56px;background:transparent;border:1px solid transparent;border-radius:5px;padding:5px 10px;font-size:12px;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--bg);border-color:var(--line);color:var(--text);box-shadow:0 1px 2px #00000010}
+/* value row */
+.value-row{cursor:pointer}
+.value-row .ic span.v{font-size:13px;color:var(--muted)}
+.value-row .ic .chev{color:var(--muted);font-size:14px}
+/* switch */
+.switch{position:relative;width:40px;height:24px;border-radius:999px;border:0;background:var(--hover);cursor:pointer;transition:background .18s;flex:none}
+.switch::after{content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0003;transition:transform .18s}
+.switch[aria-checked="true"]{background:var(--blue)}
+.switch[aria-checked="true"]::after{transform:translateX(16px)}
+/* update rows */
+.u-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 14px;border-bottom:1px solid var(--line);background:var(--soft)}
+.u-row:last-child{border-bottom:0}
+.u-row .uinfo{display:flex;flex-direction:column;gap:1px;min-width:0}
+.u-row .uinfo b{font-size:13px;font-weight:600}
+.u-row .uinfo span{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.u-row .uinfo span .up{color:var(--green);font-weight:600}
+.u-row button{flex:none;padding:6px 12px;font-size:12px}
+/* details rows */
+details.adv summary{list-style:none;cursor:pointer;min-height:46px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 14px;font-size:13.5px;font-weight:550;color:var(--text)}
+details.adv summary::-webkit-details-marker{display:none}
+details.adv summary .chev{color:var(--muted);font-size:14px;transform:rotate(90deg);transition:transform .15s}
+details.adv[open] summary .chev{transform:rotate(-90deg)}
+details.adv .adv-body{padding:4px 14px 12px;display:flex;flex-direction:column;gap:8px}
+details.adv input[type="url"]{width:100%;font-size:13px;padding:9px 11px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--text);outline:none}
+details.adv input:focus{border-color:var(--blue)}
+.adv-actions{display:flex;gap:8px;justify-content:flex-end}
+.adv-actions button{padding:6px 12px;font-size:12px}
+/* stepper */
+.stepper{display:flex;align-items:center;border:1px solid var(--line);border-radius:7px;background:var(--bg);overflow:hidden}
+.stepper button{border:0;border-radius:0;background:transparent;width:32px;height:32px;padding:0;font-size:15px;color:var(--text)}
+.stepper button:disabled{opacity:.35}
+.stepper output{min-width:34px;text-align:center;font-size:13px;font-variant-numeric:tabular-nums}
+/* danger row */
+.danger-row button{background:transparent;border:0;color:var(--danger);font-size:13px;padding:8px 0}
+/* changelog */
+.legend{margin:18px 0 0;border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:14px 16px}
+.legend h3{margin:0 0 8px;font-size:13px}
+.legend table{width:100%;border-collapse:collapse;font-size:12px}
+.legend td{padding:6px 8px;border-bottom:1px solid var(--line);line-height:1.6;color:var(--muted)}
+.legend tr:last-child td{border-bottom:0}
+.legend td:first-child{color:var(--text);white-space:nowrap;font-weight:550}
+footer{color:var(--muted);font-size:12px;text-align:center;margin-top:24px}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div><strong>方案 B · 分组列表</strong> <a class="back" href="index.html">← 返回总览</a></div>
+  <div class="theme-mode" role="group" aria-label="主题">
+    <button aria-pressed="true" data-t="system">随系统</button>
+    <button aria-pressed="false" data-t="light">浅色</button>
+    <button aria-pressed="false" data-t="dark">深色</button>
+  </div>
+</header>
+<main>
+  <p class="intro">按「通用 / 软件更新 / 会话 / 账号」四组分区，iOS 设置风格：卡片式分组、左右两栏、次要操作折叠进「高级」。每行 ≥44px 触控高度；删除项与方案 A 一致，语言选择改为值行（点击弹选择器）。</p>
+
+  <div class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-heading">
+        <h2>设置</h2>
+        <button class="modal-close" aria-label="关闭">✕</button>
+      </div>
+      <div class="glist">
+        <section>
+          <p class="gtitle">通用</p>
+          <div class="gcard">
+            <div class="irow">
+              <div class="il"><b>外观</b></div>
+              <div class="ic">
+                <div class="seg" role="group" aria-label="外观" id="theme-seg">
+                  <button aria-pressed="true">随系统</button>
+                  <button aria-pressed="false">☀ 浅色</button>
+                  <button aria-pressed="false">☾ 深色</button>
+                </div>
+              </div>
+            </div>
+            <div class="irow value-row" role="button">
+              <div class="il"><b>语言</b></div>
+              <div class="ic"><span class="v">简体中文</span><span class="chev">›</span></div>
+            </div>
+          </div>
+        </section>
+
+        <section>
+          <p class="gtitle">软件更新</p>
+          <div class="gcard">
+            <div class="irow">
+              <div class="il"><b>打开页面时检查新版本</b><span>仅提示；安装后重启 rpi 宿主生效</span></div>
+              <div class="ic">
+                <button class="switch" id="au-switch" role="switch" aria-checked="false" aria-label="打开页面时检查新版本"></button>
+              </div>
+            </div>
+            <div class="u-row">
+              <div class="uinfo"><b>宿主 rpi</b><span>当前 v0.1.94 · <span class="up">可更新到 v0.1.95</span></span></div>
+              <button type="button">更新</button>
+            </div>
+            <div class="u-row">
+              <div class="uinfo"><b>rpi-web</b><span>当前 v0.1.94 · 已是最新</span></div>
+              <button type="button" disabled>已是最新</button>
+            </div>
+            <details class="adv">
+              <summary>检查代理与手动检查 <span class="chev">›</span></summary>
+              <div class="adv-body">
+                <input type="url" placeholder="代理地址（可选）http://127.0.0.1:7890"/>
+                <div class="adv-actions">
+                  <button type="button">清除</button>
+                  <button type="button">保存</button>
+                  <button type="button">⟳ 立即检查</button>
+                </div>
+              </div>
+            </details>
+          </div>
+        </section>
+
+        <section>
+          <p class="gtitle">会话</p>
+          <div class="gcard">
+            <div class="irow">
+              <div class="il"><b>自动归档闲置会话</b><span>无交互超过设定天数，下次打开页面时归档</span></div>
+              <div class="ic">
+                <button class="switch" id="ar-switch" role="switch" aria-checked="true" aria-label="自动归档闲置会话"></button>
+              </div>
+            </div>
+            <div class="irow" id="days-row">
+              <div class="il"><b>闲置天数</b><span>1–90 天</span></div>
+              <div class="ic">
+                <div class="stepper">
+                  <button type="button" id="dec" aria-label="减少">−</button>
+                  <output id="days">1</output>
+                  <button type="button" id="inc" aria-label="增加">＋</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section>
+          <p class="gtitle">账号</p>
+          <div class="gcard">
+            <div class="irow danger-row" role="button">
+              <div class="il"><b style="color:var(--danger)">退出登录</b></div>
+              <div class="ic"><span class="chev" style="color:var(--muted)">›</span></div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <div class="legend">
+    <h3>与现状的差异</h3>
+    <table>
+      <tr><td>结构</td><td>单一长面板 → 四个命名分组卡片，扫读成本最低</td></tr>
+      <tr><td>删除</td><td>工具名称（弃用）、刷新会话（5s 轮询已覆盖）</td></tr>
+      <tr><td>合并</td><td>更新信息两卡 → 分组内两行，操作按钮右置</td></tr>
+      <tr><td>折叠</td><td>代理 + 立即检查 → 软件更新组内「高级」行</td></tr>
+      <tr><td>行高</td><td>全部 ≥44px 触控高度，标签与控件垂直居中</td></tr>
+    </table>
+  </div>
+  <footer><a href="current.html">现状</a> · <a href="demo-a.html">方案 A</a> · <b>方案 B</b> · <a href="demo-c.html">方案 C</a></footer>
+</main>
+<script>
+(function(){
+  var root=document.documentElement,key="settings-demo-theme",mq=window.matchMedia("(prefers-color-scheme: dark)");
+  function apply(t){var d=t==="dark"||(t==="system"&&mq.matches);root.setAttribute("data-theme",d?"dark":"light");
+    document.querySelectorAll(".theme-mode button").forEach(function(b){b.setAttribute("aria-pressed",String(b.dataset.t===t))});
+    try{localStorage.setItem(key,t)}catch(e){}}
+  var saved="system";try{saved=localStorage.getItem(key)||"system"}catch(e){}
+  apply(saved);
+  document.querySelectorAll(".theme-mode button").forEach(function(b){b.addEventListener("click",function(){apply(b.dataset.t)})});
+  mq.addEventListener("change",function(){var t="system";try{t=localStorage.getItem(key)||"system"}catch(e){}if(t==="system")apply("system")});
+  var seg=document.getElementById("theme-seg");
+  seg.querySelectorAll("button").forEach(function(b){b.addEventListener("click",function(){
+    seg.querySelectorAll("button").forEach(function(x){x.setAttribute("aria-pressed","false")});
+    b.setAttribute("aria-pressed","true");
+    var map={"随系统":"system","☀ 浅色":"light","☾ 深色":"dark"};
+    apply(map[b.textContent.trim()]||"system");
+  })});
+  [["au-switch"],["ar-switch"]].forEach(function(p){var s=document.getElementById(p[0]);
+    s.addEventListener("click",function(){s.setAttribute("aria-checked",s.getAttribute("aria-checked")==="true"?"false":"true")})});
+  var ar=document.getElementById("ar-switch"),daysRow=document.getElementById("days-row");
+  function syncDays(){var on=ar.getAttribute("aria-checked")==="true";daysRow.style.opacity=on?"":".45";
+    document.getElementById("dec").disabled=!on;document.getElementById("inc").disabled=!on}
+  ar.addEventListener("click",function(){setTimeout(syncDays,0)});syncDays();
+  var days=1,out=document.getElementById("days");
+  document.getElementById("dec").addEventListener("click",function(){days=Math.max(1,days-1);out.textContent=days});
+  document.getElementById("inc").addEventListener("click",function(){days=Math.min(90,days+1);out.textContent=days});
+})();
+</script>
+</body>
+</html>

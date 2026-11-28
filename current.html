@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>现状复刻 · rpi-web 设置界面</title>
+<style>
+:root{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;
+  color:#252529;background:#f5f5f7;color-scheme:light;
+  --bg:#fff;--shell:#f5f5f7;--surface:#fff;--soft:#f5f5f7;--hover:#e9e9ed;
+  --text:#252529;--muted:#62626a;--line:#e3e3e8;--blue:#0071e3;--blue-soft:#e5efff;
+  --blue-text:#005fc5;--danger:#bd2d26;--green:#218147;--amber:#925700;
+  --shadow:0 8px 32px #1d1d2512;
+}
+:root[data-theme="dark"]{
+  --bg:#1c1c1e;--shell:#161618;--surface:#2c2c2e;--soft:#252527;--hover:#38383c;
+  --text:#f2f2f4;--muted:#aeafb8;--line:#3a3a3e;--blue:#3093ff;--blue-soft:#153b65;
+  --blue-text:#74b6ff;--danger:#ff8c84;--green:#6fd297;--amber:#f4be62;
+  --shadow:0 8px 32px #0004;color-scheme:dark;color:var(--text);background:var(--shell);
+}
+*{box-sizing:border-box}
+body{margin:0}
+button,input,select{font:inherit}
+button{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:8px 13px;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--text);font-size:13px;cursor:pointer;transition:border-color .15s}
+@media(hover:hover){button:hover:not(:disabled){background:var(--hover)}}
+button:disabled{opacity:.48;cursor:not-allowed}
+a{color:var(--blue-text);text-decoration:none}
+@media(hover:hover){a:hover{text-decoration:underline}}
+.topbar{position:sticky;top:0;z-index:9;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;background:color-mix(in srgb,var(--shell) 82%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.topbar strong{font-size:14px;letter-spacing:-.2px}
+.topbar .back{font-size:12px;color:var(--muted)}
+.theme-mode{display:flex;padding:3px;background:var(--soft);border-radius:8px;gap:3px}
+.theme-mode button{flex:none;background:transparent;border:1px solid transparent;border-radius:6px;padding:5px 10px;font-size:11px;color:var(--muted)}
+.theme-mode button[aria-pressed="true"]{background:var(--surface);border-color:var(--line);color:var(--text);box-shadow:0 1px 3px #00000008}
+main{max-width:620px;margin:0 auto;padding:26px 14px 64px}
+.intro{color:var(--muted);font-size:13px;line-height:1.8;margin:0 0 16px}
+.intro code{font-size:11px}
+/* ===== 1:1 复刻 rpi-web 设置面板 ===== */
+.modal-backdrop{border-radius:16px;box-shadow:0 20px 80px #0003;overflow:hidden;background:var(--shell);padding:18px 12px}
+.modal{border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:16px;max-width:470px;margin:0 auto;padding:23px;box-shadow:0 20px 80px #0003}
+.modal-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:15px}
+.modal-heading h2{font-size:17px;font-weight:600;letter-spacing:-.3px;margin:0}
+.modal-close{width:30px;height:30px;padding:0;border-radius:8px;color:var(--muted)}
+.workspace-preferences{display:flex;flex-direction:column;padding:0;gap:10px}
+.workspace-preferences>label{font-size:12px;font-weight:600;margin-top:4px;color:var(--text)}
+.project-mode{display:flex;padding:3px;background:var(--soft);border-radius:8px;gap:3px;margin-bottom:6px}
+.project-mode button{flex:1;background:transparent;border:1px solid transparent;border-radius:6px;padding:8px 6px;font-size:12px;color:var(--muted)}
+.project-mode button[aria-pressed="true"]{background:var(--surface);border-color:var(--line);color:var(--text);box-shadow:0 1px 3px #00000008}
+.menu-select{display:flex;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:7px;background:var(--bg);padding:10px 12px;font-size:13px;cursor:pointer;color:var(--text)}
+.auto-update-settings,.auto-archive-settings{border-top:1px solid var(--line);padding-top:16px;display:flex;flex-direction:column;gap:10px}
+.auto-update-settings>label:first-child{font-size:13px;font-weight:600}
+.settings-toggle{display:flex;align-items:center;gap:8px;margin:0;color:var(--muted);font-size:13px}
+.settings-toggle input{accent-color:var(--blue);width:16px;height:16px}
+.form-hint{font-size:12px;line-height:1.8;color:var(--muted);margin:0}
+.update-targets{display:grid;gap:12px;margin:4px 0}
+.update-target{display:grid;gap:4px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--soft)}
+.update-target strong{font-size:14px}
+.update-target span{color:var(--muted);font-size:12px}
+.update-target button{justify-self:start}
+.update-proxy{display:grid;gap:6px;margin-top:4px}
+.update-proxy label{font-size:12px;font-weight:600}
+.settings-text{width:100%;font-size:14px;padding:10px 12px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--text);outline:none}
+.settings-text:focus{border-color:var(--blue)}
+.update-proxy-actions{display:flex;flex-wrap:wrap;gap:8px}
+.auto-archive-settings>label:first-child{font-size:13px;font-weight:600}
+.settings-number-label{font-size:12px;color:var(--muted);margin-top:2px}
+.settings-number{font-size:14px;padding:10px 12px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--text);width:100%;outline:none}
+.settings-refresh{width:100%;justify-content:center}
+.settings-sign-out{width:100%;justify-content:center}
+/* 标注 */
+.marker{position:relative}
+.chip{position:absolute;top:-9px;right:-6px;z-index:2;display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:999px;background:var(--danger);color:#fff;font-size:11px;font-weight:700;box-shadow:0 0 0 3px var(--bg)}
+.legend{margin:18px 0 0;border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:14px 16px}
+.legend h3{margin:0 0 8px;font-size:13px}
+.legend ol{margin:0;padding-left:18px}
+.legend li{font-size:12px;line-height:1.9;color:var(--muted)}
+.legend li b{color:var(--text)}
+footer{color:var(--muted);font-size:12px;text-align:center;margin-top:24px}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div><strong>现状复刻</strong> <a class="back" href="index.html">← 返回总览</a></div>
+  <div class="theme-mode" role="group" aria-label="主题">
+    <button aria-pressed="true" data-t="system">随系统</button>
+    <button aria-pressed="false" data-t="light">浅色</button>
+    <button aria-pressed="false" data-t="dark">深色</button>
+  </div>
+</header>
+<main>
+  <p class="intro">与线上 <code>App.tsx:6290-6612</code> 设置面板同构（演示数据）。红色角标对应下方问题清单——每一处都有源码行号证据，也是三套方案里被删/被合并的对象。</p>
+
+  <div class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-heading">
+        <h2>设置</h2>
+        <button class="modal-close" aria-label="关闭">✕</button>
+      </div>
+      <div class="workspace-preferences">
+        <label>外观</label>
+        <div class="project-mode" role="group" aria-label="外观" id="theme-seg">
+          <button aria-pressed="true">随系统</button>
+          <button aria-pressed="false">☀ 浅色</button>
+          <button aria-pressed="false">☾ 深色</button>
+        </div>
+        <label>语言</label>
+        <div class="menu-select" role="button">简体中文 <span>⌄</span></div>
+        <div class="marker"><span class="chip">1</span>
+          <label>工具名称</label>
+          <div class="project-mode" role="group" aria-label="工具名称" id="tool-seg">
+            <button aria-pressed="false">原生名称</button>
+            <button aria-pressed="true">映射名称</button>
+          </div>
+        </div>
+        <div class="auto-update-settings marker"><span class="chip">2</span>
+          <div class="marker" style="margin:0"><span class="chip">3</span>
+            <label style="font-size:13px;font-weight:600;margin:0">自动更新</label>
+            <label class="settings-toggle">
+              <input type="checkbox" id="au"/>
+              打开网页时检查新版本
+            </label>
+          </div>
+          <p class="form-hint">仅检查并提示，不会自动安装；安装后需重启 rpi 宿主生效。开启后每次打开页面会调用一次原生 rpi 检查更新。</p>
+          <div class="update-targets">
+            <div class="update-target">
+              <strong>宿主 rpi</strong>
+              <span>当前: v—</span>
+              <button type="button" disabled>更新宿主</button>
+            </div>
+            <div class="update-target">
+              <strong>rpi-web</strong>
+              <span>当前: v—</span>
+              <button type="button" disabled>更新扩展</button>
+            </div>
+          </div>
+          <div class="update-proxy">
+            <label>代理地址（可选）</label>
+            <input class="settings-text" type="url" placeholder="http://127.0.0.1:7890"/>
+            <p class="form-hint">填写本地代理监听地址，不是订阅链接。仅支持 http:// 或 https://。</p>
+            <div class="update-proxy-actions">
+              <button type="button">保存代理</button>
+              <button type="button">清除</button>
+              <button type="button">⟳ 立即检查</button>
+            </div>
+          </div>
+        </div>
+        <div class="auto-archive-settings marker"><span class="chip">4</span>
+          <label style="font-size:13px;font-weight:600;margin:0">自动会话归档</label>
+          <label class="settings-toggle">
+            <input type="checkbox" checked/>
+            开启
+          </label>
+          <div class="marker" style="margin:0"><span class="chip">5</span>
+            <label class="settings-number-label">未发生交互天数</label>
+            <input class="settings-number" type="number" value="1"/>
+          </div>
+          <p class="form-hint">从会话最后一轮回复完成时间起，1-90 日内未发生任何交互，则在下一次打开页面时归档。</p>
+        </div>
+        <div class="marker" style="margin:2px 0 0"><span class="chip">6</span>
+          <button type="button" class="settings-refresh">⟳ 刷新会话</button>
+        </div>
+        <button type="button" class="settings-sign-out">⎋ 退出登录</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="legend">
+    <h3>问题清单（删除测试依据）</h3>
+    <ol>
+      <li><b>工具名称（原生/映射）</b> — 已弃用的展示偏好，唯一消费方 <code>ToolDisclosure.tsx:111</code>，e2e 零引用 → <b>删</b>。</li>
+      <li><b>更新一节整体</b> — 标题、复选框、说明、两张卡、代理、按钮共 6 层堆叠 → <b>重排为 2 行 + 折叠</b>。</li>
+      <li><b>「自动更新」与复选框错位</b> — 两个独立 label 堆叠（<code>App.tsx:6353</code>）→ <b>同一行</b>。</li>
+      <li><b>自动归档堆叠</b> — 标题/勾选/标签/输入/说明 5 行 → <b>压成 1–2 行</b>。</li>
+      <li><b>天数输入占整行</b> — 实际只需 90 以内的小整数 → <b>步进器/半行</b>。</li>
+      <li><b>刷新会话</b> — 5 秒轮询已覆盖，且不能让新扩展生效 → <b>删</b>（4 处 e2e 同步改）。</li>
+    </ol>
+  </div>
+  <footer>对照页 · 演示数据 · <a href="demo-a.html">方案 A</a> / <a href="demo-b.html">方案 B</a> / <a href="demo-c.html">方案 C</a></footer>
+</main>
+<script>
+(function(){
+  var root=document.documentElement,key="settings-demo-theme",mq=window.matchMedia("(prefers-color-scheme: dark)");
+  function apply(t){var d=t==="dark"||(t==="system"&&mq.matches);root.setAttribute("data-theme",d?"dark":"light");
+    document.querySelectorAll(".theme-mode button").forEach(function(b){b.setAttribute("aria-pressed",String(b.dataset.t===t))});
+    try{localStorage.setItem(key,t)}catch(e){}}
+  var saved="system";try{saved=localStorage.getItem(key)||"system"}catch(e){}
+  apply(saved);
+  document.querySelectorAll(".theme-mode button").forEach(function(b){b.addEventListener("click",function(){apply(b.dataset.t)})});
+  mq.addEventListener("change",function(){var t="system";try{t=localStorage.getItem(key)||"system"}catch(e){}if(t==="system")apply("system")});
+  // 分段控件可点（还原交互）
+  ["theme-seg","tool-seg"].forEach(function(id){
+    var seg=document.getElementById(id);if(!seg)return;
+    seg.querySelectorAll("button").forEach(function(b){b.addEventListener("click",function(){
+      seg.querySelectorAll("button").forEach(function(x){x.setAttribute("aria-pressed","false")});
+      b.setAttribute("aria-pressed","true");
+    })});
+  });
+})();
+</script>
+</body>
+</html>

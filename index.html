@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>rpi-web 设置界面 · 现状分析与重设计 Demo</title>
+<style>
+:root{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;
+  color:#252529;background:#f5f5f7;color-scheme:light;
+  --bg:#fff;--shell:#f5f5f7;--surface:#fff;--soft:#f5f5f7;--hover:#e9e9ed;
+  --text:#252529;--muted:#62626a;--line:#e3e3e8;--blue:#0071e3;--blue-soft:#e5efff;
+  --blue-text:#005fc5;--danger:#bd2d26;--green:#218147;--amber:#925700;
+  --shadow:0 8px 32px #1d1d2512;
+}
+:root[data-theme="dark"]{
+  --bg:#1c1c1e;--shell:#161618;--surface:#2c2c2e;--soft:#252527;--hover:#38383c;
+  --text:#f2f2f4;--muted:#aeafb8;--line:#3a3a3e;--blue:#3093ff;--blue-soft:#153b65;
+  --blue-text:#74b6ff;--danger:#ff8c84;--green:#6fd297;--amber:#f4be62;
+  --shadow:0 8px 32px #0004;color-scheme:dark;color:var(--text);background:var(--shell);
+}
+*{box-sizing:border-box}
+body{margin:0}
+button,input,select{font:inherit}
+button{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:8px 13px;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--text);font-size:13px;cursor:pointer;transition:border-color .15s}
+@media(hover:hover){button:hover:not(:disabled){background:var(--hover)}}
+button:disabled{opacity:.48;cursor:not-allowed}
+a{color:var(--blue-text);text-decoration:none}
+@media(hover:hover){a:hover{text-decoration:underline}}
+.topbar{position:sticky;top:0;z-index:9;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;background:color-mix(in srgb,var(--shell) 82%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.topbar strong{font-size:14px;letter-spacing:-.2px}
+.theme-mode{display:flex;padding:3px;background:var(--soft);border-radius:8px;gap:3px}
+.theme-mode button{flex:none;background:transparent;border:1px solid transparent;border-radius:6px;padding:5px 10px;font-size:11px;color:var(--muted)}
+.theme-mode button[aria-pressed="true"]{background:var(--surface);border-color:var(--line);color:var(--text);box-shadow:0 1px 3px #00000008}
+main{max-width:880px;margin:0 auto;padding:28px 16px 64px}
+.hero h1{font-size:24px;letter-spacing:-.5px;margin:6px 0 8px}
+.hero p.sub{color:var(--muted);font-size:13px;line-height:1.7;margin:0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin:18px 0;box-shadow:var(--shadow)}
+.card h2{font-size:16px;letter-spacing:-.3px;margin:0 0 12px}
+.card h3{font-size:14px;margin:18px 0 8px}
+p,li{font-size:13px;line-height:1.8}
+code{font-family:"SFMono-Regular",Consolas,"Liberation Mono",monospace;font-size:12px;background:var(--soft);border:1px solid var(--line);border-radius:5px;padding:1px 5px}
+.findings{display:grid;gap:12px}
+.finding{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--soft)}
+.finding strong{font-size:13px}
+.finding .verdict{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:999px;font-size:11px;font-weight:600;vertical-align:1px}
+.verdict.del{background:var(--blue-soft);color:var(--blue-text)}
+.verdict.keep{background:transparent;border:1px solid var(--line);color:var(--muted)}
+.verdict.fix{background:color-mix(in srgb,var(--amber) 18%,transparent);color:var(--amber)}
+.finding p{margin:6px 0 0;color:var(--muted);font-size:12px}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.6}
+th{color:var(--muted);font-weight:600;font-size:11px;letter-spacing:.4px}
+td code{white-space:nowrap}
+.demos{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.demo-card{display:flex;flex-direction:column;gap:6px;border:1px solid var(--line);border-radius:12px;padding:16px;background:var(--surface);color:var(--text);text-decoration:none;transition:border-color .15s}
+@media(hover:hover){a.demo-card:hover{border-color:var(--blue)}}
+.demo-card strong{font-size:14px;letter-spacing:-.2px}
+.demo-card span{color:var(--muted);font-size:12px;line-height:1.6}
+.demo-card .tag{font-size:11px;color:var(--blue-text);font-weight:600}
+footer{color:var(--muted);font-size:12px;text-align:center;margin-top:28px}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <strong>rpi-web 设置界面 · 重设计 Demo</strong>
+  <div class="theme-mode" role="group" aria-label="主题">
+    <button aria-pressed="true" data-t="system">随系统</button>
+    <button aria-pressed="false" data-t="light">浅色</button>
+    <button aria-pressed="false" data-t="dark">深色</button>
+  </div>
+</header>
+<main>
+  <section class="hero">
+    <h1>设置界面，删到只剩有用的</h1>
+    <p class="sub">2026-11-28 · 基线 rpi-web 0.1.x（<code>packages/rpi-web/frontend/src/App.tsx</code> 设置面板）· 四个可交互页面，全部按线上 design token 一比一还原，可切换明暗主题。</p>
+  </section>
+
+  <section class="card">
+    <h2>先回答三个问题（代码证据）</h2>
+    <div class="findings">
+      <div class="finding">
+        <strong>① 「工具名称（原生/映射）」还有用吗？</strong>
+        <span class="verdict del">确认弃用 · 建议删</span>
+        <p>定义于 <code>App.tsx:6332</code>，唯一消费方是 <code>ToolDisclosure.tsx:111</code>——只决定工具行标题显示「read」还是「读取文件」，纯展示偏好。e2e 全量扫描零引用。删除后工具行固定显示原生名，<code>localStorage</code> 旧键无副作用。</p>
+      </div>
+      <div class="finding">
+        <strong>② 「刷新会话」是干什么的？能替代 /reload 吗？</strong>
+        <span class="verdict del">冗余 · 建议删</span>
+        <p>它只是重新拉一次会话列表（<code>App.tsx:2792</code>），而列表本来就有 <strong>5 秒自动轮询</strong>（<code>App.tsx:3035</code>）。它<strong>不能</strong>让新扩展/宿主生效：rpi-web 前端是编译期内嵌进扩展 <code>.so</code> 的（<code>assets.rs:5</code>），页面刷新拿到的永远是当前进程内的同一份 bundle。新前端生效链路 = 更新扩展 → 重启 rpi 宿主。</p>
+      </div>
+      <div class="finding">
+        <strong>③ 自动更新一节的排版与信息架构</strong>
+        <span class="verdict fix">重排 · 合并</span>
+        <p>「自动更新」标题与「打开网页时检查新版本」复选框是两个堆叠 label（<code>App.tsx:6353</code>），天然错位；宿主/扩展两张卡片重复占行（每卡 4 行）；代理 3 按钮平铺。可压缩为：一行 switch + 一张两行状态卡 + 折叠的高级项。</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>删除测试（静态分析 + e2e 依赖扫描）</h2>
+    <table>
+      <thead><tr><th>控件</th><th>证据</th><th>删除/变更影响</th><th>结论</th></tr></thead>
+      <tbody>
+        <tr><td>工具名称（原生/映射）</td><td><code>App.tsx:6332</code>；<code>ToolDisclosure.tsx:111</code></td><td>工具行标题固定原生名；无测试引用</td><td>✅ 删</td></tr>
+        <tr><td>刷新会话</td><td><code>App.tsx:2792</code>；5s 轮询 <code>App.tsx:3035</code></td><td>4 处 e2e（<code>dev-web.spec.ts:7174/13257/19346/19442</code>）改用轮询等待</td><td>✅ 删</td></tr>
+        <tr><td>「打开网页时检查新版本」checkbox</td><td><code>autoUpdate.ts</code> 默认关闭（opt-in，避免每次开页跑原生 CLI）</td><td>语义保留，改为一行 switch 与标题同行</td><td>🔧 重排</td></tr>
+        <tr><td>更新宿主 / 更新扩展两卡片</td><td><code>App.tsx:6380-6425</code></td><td>合并为一张两行状态卡，版本与按钮信息不丢</td><td>🔧 合并</td></tr>
+        <tr><td>代理地址（可选）三按钮</td><td><code>App.tsx:6421-6500</code></td><td>收进「高级」折叠；保存/清除/立即检查功能保留</td><td>🔧 折叠</td></tr>
+        <tr><td>自动归档 开启+天数+说明</td><td><code>App.tsx:6537-6597</code></td><td>一行 switch + 天数步进器，说明压成一行</td><td>🔧 压缩</td></tr>
+        <tr><td>退出登录</td><td><code>App.tsx:6601</code></td><td>保留；由通栏按钮弱化为右下文字按钮</td><td>留</td></tr>
+      </tbody>
+    </table>
+    <p style="color:var(--muted);font-size:12px">注：新安装的 rpi-web 扩展与宿主生效路径不受任何设置项影响——「更新扩展」替换 cdylib，重启宿主重载；前端内嵌于二进制。</p>
+  </section>
+
+  <section class="card">
+    <h2>选择一套方案</h2>
+    <div class="demos">
+      <a class="demo-card" href="current.html">
+        <span class="tag">对照</span>
+        <strong>现状复刻</strong>
+        <span>线上面板 1:1 还原，标注 6 处问题点，作为删除测试的基线。</span>
+      </a>
+      <a class="demo-card" href="demo-a.html">
+        <span class="tag">方案 A · 推荐</span>
+        <strong>行式紧凑</strong>
+        <span>最小改动：删 2 项，全部压成「标签左 · 控件右」的行式布局，行数减半。</span>
+      </a>
+      <a class="demo-card" href="demo-b.html">
+        <span class="tag">方案 B</span>
+        <strong>分组列表</strong>
+        <span>通用 / 更新 / 会话 / 账号四组，iOS 风格左右两栏，次要项折叠。</span>
+      </a>
+      <a class="demo-card" href="demo-c.html">
+        <span class="tag">方案 C · 最激进</span>
+        <strong>极简合并</strong>
+        <span>整页 4 行 + 1 页脚；更新详情、代理全部收进「软件更新」单行展开。</span>
+      </a>
+    </div>
+  </section>
+
+  <footer>静态页面，无依赖无构建 · 数据为演示值 · 生成于 2026-11-28</footer>
+</main>
+<script>
+(function(){
+  var root=document.documentElement;
+  var key="settings-demo-theme";
+  var mq=window.matchMedia("(prefers-color-scheme: dark)");
+  function apply(t){
+    var dark=t==="dark"||(t==="system"&&mq.matches);
+    root.setAttribute("data-theme",dark?"dark":"light");
+    document.querySelectorAll(".theme-mode button").forEach(function(b){
+      b.setAttribute("aria-pressed",String(b.dataset.t===t));
+    });
+    try{localStorage.setItem(key,t)}catch(e){}
+  }
+  var saved="system";
+  try{saved=localStorage.getItem(key)||"system"}catch(e){}
+  apply(saved);
+  document.querySelectorAll(".theme-mode button").forEach(function(b){
+    b.addEventListener("click",function(){apply(b.dataset.t)});
+  });
+  mq.addEventListener("change",function(){
+    var t;try{t=localStorage.getItem(key)||"system"}catch(e){t="system"}
+    if(t==="system")apply("system");
+  });
+})();
+</script>
+</body>
+</html>
